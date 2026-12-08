@@ -1,0 +1,83 @@
+name: Build desktop release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            platform: linux-x86_64
+          - runner: windows-2022
+            platform: windows-x86_64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    env:
+      JULIA_PKG_PRECOMPILE_AUTO: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.13.2'
+          arch: x64
+      - name: Test numerical implementation
+        shell: bash
+        run: julia --startup-file=no --project=. -e 'using Pkg; Pkg.test(; allow_reresolve=false)'
+      - name: Stage application and runtime
+        shell: bash
+        run: |
+          mkdir -p dist/geophysical-inversion-lab/depot
+          JULIA_DEPOT_PATH="$(julia --startup-file=no -e 'print(abspath(ARGS[1]))' dist/geophysical-inversion-lab/depot)" julia --startup-file=no packaging/stage.jl dist/geophysical-inversion-lab
+      - name: Build and package Linux launcher
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror packaging/launcher.c -o dist/geophysical-inversion-lab/geophysical-inversion-lab
+          dist/geophysical-inversion-lab/geophysical-inversion-lab --check
+          tar -C dist -czf dist/geophysical-inversion-lab-linux-x86_64.tar.gz geophysical-inversion-lab
+      - name: Build and package Windows launcher
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $compiler /nologo /platform:x64 /out:dist\geophysical-inversion-lab\GeophysicalInversionLab.exe packaging\Launcher.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & dist\geophysical-inversion-lab\GeophysicalInversionLab.exe --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar.exe -a -cf dist/geophysical-inversion-lab-windows-x86_64.zip -C dist geophysical-inversion-lab
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish tagged release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum geophysical-inversion-lab-*.tar.gz geophysical-inversion-lab-*.zip > SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --title "Geophysical Inversion Lab $TAG" --generate-notes \
+            geophysical-inversion-lab-*.tar.gz geophysical-inversion-lab-*.zip SHA256SUMS.txt
