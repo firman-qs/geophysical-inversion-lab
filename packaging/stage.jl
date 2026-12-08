@@ -7,7 +7,7 @@ source = dirname(@__DIR__)
 app = joinpath(destination, "app")
 mkpath(app)
 
-for file in ("Project.toml", "Manifest.toml", "main.jl", "README.md", "docs", "src")
+for file in ("Project.toml", "Manifest.toml", "main.jl", "README.md", "screenshots", "src")
     cp(joinpath(source, file), joinpath(app, file))
 end
 cp(dirname(Sys.BINDIR), joinpath(destination, "runtime"); follow_symlinks=false)

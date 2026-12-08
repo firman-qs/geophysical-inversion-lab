@@ -17,15 +17,15 @@ Both bundles include Julia. The app requires an OpenGL 3.3 or newer driver. The 
 
 ### Least Squares
 
-![Least Squares with regression, squared residuals, and objective contours](docs/screenshots/least-squares.png)
+![Least Squares with regression, squared residuals, and objective contours](screenshots/least-squares.png)
 
 ### Gradient-Based Optimization
 
-![Gradient descent and conjugate gradient paths with convergence history](docs/screenshots/gradient-optimization.png)
+![Gradient descent and conjugate gradient paths with convergence history](screenshots/gradient-optimization.png)
 
 ### Differential Evolution
 
-![Three differential evolution strategies with shared convergence history](docs/screenshots/differential-evolution.png)
+![Three differential evolution strategies with shared convergence history](screenshots/differential-evolution.png)
 
 ## Run from source
 
@@ -36,4 +36,4 @@ julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. main.jl
 ```
 
-Run the tests with `julia --project=. -e 'using Pkg; Pkg.test()'`. See the [algorithm notes](docs/algorithms.md) for the equations and diagnostics.
+Run the tests with `julia --project=. -e 'using Pkg; Pkg.test()'`.
