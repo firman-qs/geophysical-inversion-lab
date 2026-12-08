@@ -1,4 +1,4 @@
-# Run with an empty JULIA_DEPOT_PATH pointing into the staging directory.
+# Run with a dedicated build depot outside the staging directory.
 using Pkg
 
 length(ARGS) == 1 || error("Usage: julia packaging/stage.jl STAGING_DIRECTORY")
@@ -15,8 +15,9 @@ cp(dirname(Sys.BINDIR), joinpath(destination, "runtime"); follow_symlinks=false)
 Pkg.activate(app)
 Pkg.instantiate(; allow_autoprecomp=false)
 
-# Keep dependency source and platform artifacts in the portable depot.
+# Package source and native libraries without copying compilation caches.
 depot = joinpath(destination, "depot")
-for directory in ("registries", "logs", "compiled", "scratchspaces")
-    rm(joinpath(depot, directory); recursive=true, force=true)
+mkpath(depot)
+for directory in ("packages", "artifacts")
+    cp(joinpath(first(DEPOT_PATH), directory), joinpath(depot, directory))
 end

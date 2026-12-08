@@ -25,14 +25,16 @@ jobs:
         with:
           version: '1.13.2'
           arch: x64
-      - name: Test numerical implementation
-        shell: bash
-        run: julia --startup-file=no --project=. -e 'using Pkg; Pkg.test(; allow_reresolve=false)'
       - name: Stage application and runtime
         shell: bash
         run: |
-          mkdir -p dist/geophysical-inversion-lab/depot
-          JULIA_DEPOT_PATH="$(julia --startup-file=no -e 'print(abspath(ARGS[1]))' dist/geophysical-inversion-lab/depot)" julia --startup-file=no packaging/stage.jl dist/geophysical-inversion-lab
+          build_depot="$(julia --startup-file=no -e 'print(abspath(ARGS[1]))' "$RUNNER_TEMP/julia-release-depot")"
+          JULIA_DEPOT_PATH="$build_depot" julia --startup-file=no --compiled-modules=no packaging/stage.jl dist/geophysical-inversion-lab
+      - name: Test numerical implementation with bundled dependencies
+        shell: bash
+        run: |
+          depot="$(julia --startup-file=no -e 'print(abspath(ARGS[1]))' dist/geophysical-inversion-lab/depot)"
+          JULIA_DEPOT_PATH="$depot" julia --startup-file=no --compiled-modules=no --project=. test/runtests.jl
       - name: Build and package Linux launcher
         if: runner.os == 'Linux'
         shell: bash
@@ -47,7 +49,7 @@ jobs:
           $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $compiler /nologo /platform:x64 /out:dist\geophysical-inversion-lab\GeophysicalInversionLab.exe packaging\Launcher.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & dist\geophysical-inversion-lab\GeophysicalInversionLab.exe --check
+          & .\dist\geophysical-inversion-lab\GeophysicalInversionLab.exe --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           tar.exe -a -cf dist/geophysical-inversion-lab-windows-x86_64.zip -C dist geophysical-inversion-lab
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
