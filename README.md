@@ -1,4 +1,6 @@
-# Geophysical Inversion Lab
+# Geophysical Inversion Lab 
+
+> Not geophysical yet, huwehuwe-it's just a general inversion/optimization tool for now, though I'll be adding geophysical models gradually.
 
 A Julia desktop app for exploring least squares, gradient descent and conjugate gradient, and differential evolution.
 
